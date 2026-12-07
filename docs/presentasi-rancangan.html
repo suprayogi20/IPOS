@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DistroHub — Rancangan Aplikasi Distribusi</title>
+<style>
+  :root{
+    --bg:#0f1226; --bg2:#1a1f3d; --card:#1e2547; --card2:#252c54;
+    --primary:#6c63ff; --primary2:#8b7bff; --accent:#22d3ee; --green:#34d399;
+    --red:#fb7185; --amber:#fbbf24; --text:#e8eaf6; --muted:#a0a6cf; --line:#33396b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:radial-gradient(1200px 800px at 80% -10%, #2a2f5e 0%, var(--bg) 55%);
+    color:var(--text); overflow:hidden;
+  }
+  .deck{height:100vh;width:100vw;position:relative}
+  .slide{
+    position:absolute;inset:0;display:none;flex-direction:column;
+    padding:5vh 7vw 9vh; animation:fade .35s ease;
+    overflow-y:auto;
+  }
+  .slide.active{display:flex}
+  @keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  h1{font-size:clamp(28px,4.4vw,56px);line-height:1.1;margin-bottom:14px;font-weight:800}
+  h2{font-size:clamp(22px,3.2vw,40px);margin-bottom:20px;font-weight:800;
+     display:flex;align-items:center;gap:14px}
+  h2 .num{background:linear-gradient(135deg,var(--primary),var(--accent));
+     color:#fff;font-size:.55em;border-radius:12px;padding:6px 14px;font-weight:800}
+  h3{font-size:clamp(15px,1.7vw,21px);margin:14px 0 8px;color:var(--accent);font-weight:700}
+  p{color:var(--muted);font-size:clamp(14px,1.5vw,19px);line-height:1.6;max-width:60ch}
+  .lead{font-size:clamp(16px,1.8vw,22px);color:var(--text)}
+
+  .badge{display:inline-block;background:var(--card2);border:1px solid var(--line);
+     color:var(--accent);padding:6px 14px;border-radius:999px;font-size:14px;
+     font-weight:600;margin-bottom:18px}
+  .pill{display:inline-block;background:rgba(108,99,255,.18);border:1px solid var(--primary);
+     color:var(--primary2);padding:5px 12px;border-radius:999px;font-size:13px;font-weight:600;
+     margin:3px}
+
+  ul{margin:8px 0 8px 4px;list-style:none}
+  li{color:var(--muted);font-size:clamp(14px,1.5vw,18px);line-height:1.55;
+     padding:6px 0 6px 28px;position:relative}
+  li::before{content:"";position:absolute;left:4px;top:14px;width:9px;height:9px;
+     border-radius:3px;background:linear-gradient(135deg,var(--primary),var(--accent))}
+  li.bad::before{background:var(--red)}
+  li.good::before{background:var(--green)}
+  li b,p b{color:var(--text)}
+  code{background:#11152e;border:1px solid var(--line);color:var(--accent);
+     padding:2px 7px;border-radius:6px;font-size:.86em}
+
+  .grid{display:grid;gap:16px;margin-top:8px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .card{background:linear-gradient(160deg,var(--card),var(--card2));
+     border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+  .card h3{margin-top:0}
+  .card .ic{font-size:26px;margin-bottom:6px}
+  .card.kpi{text-align:center}
+  .card.kpi .big{font-size:clamp(30px,4vw,46px);font-weight:800;
+     background:linear-gradient(135deg,var(--primary2),var(--accent));
+     -webkit-background-clip:text;background-clip:text;color:transparent}
+  .card.kpi small{color:var(--muted);font-size:14px}
+
+  table{width:100%;border-collapse:collapse;margin-top:6px;font-size:clamp(13px,1.4vw,17px)}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line)}
+  th{color:var(--accent);font-weight:700;font-size:.92em;text-transform:uppercase;letter-spacing:.03em}
+  td{color:var(--muted)}
+  td b{color:var(--text)}
+  tr:hover td{background:rgba(108,99,255,.06)}
+
+  pre{background:#0a0d20;border:1px solid var(--line);border-radius:14px;
+     padding:18px 20px;color:#b9c0ee;font-size:clamp(11px,1.15vw,15px);
+     line-height:1.5;overflow:auto;font-family:'SF Mono',Consolas,monospace}
+  pre .hl{color:var(--accent)} pre .hl2{color:var(--green)} pre .hl3{color:var(--amber)}
+
+  .flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin-top:10px}
+  .flow .step{flex:1;min-width:160px;background:linear-gradient(160deg,var(--card),var(--card2));
+     border:1px solid var(--line);border-radius:14px;padding:18px;position:relative;text-align:center}
+  .flow .arrow{display:flex;align-items:center;font-size:26px;color:var(--accent);padding:0 10px}
+  .flow .step .t{font-weight:800;color:var(--text);font-size:18px;margin-bottom:4px}
+  .flow .step .s{color:var(--muted);font-size:13px}
+  .flow .step .tag{position:absolute;top:-11px;left:50%;transform:translateX(-50%);
+     background:var(--primary);color:#fff;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+
+  .roadmap{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+  .ph{display:flex;align-items:center;gap:16px;background:linear-gradient(90deg,var(--card),transparent);
+     border-left:4px solid var(--primary);border-radius:10px;padding:10px 16px}
+  .ph .n{background:var(--primary);color:#fff;font-weight:800;width:34px;height:34px;
+     border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .ph .ti{font-weight:700;color:var(--text);font-size:16px}
+  .ph .de{color:var(--muted);font-size:13px}
+  .ph.core{border-left-color:var(--accent)} .ph.core .n{background:var(--accent);color:#0a0d20}
+  .ph.fin{border-left-color:var(--green)} .ph.fin .n{background:var(--green);color:#0a0d20}
+
+  /* nav */
+  .bar{position:fixed;bottom:0;left:0;right:0;height:54px;display:flex;align-items:center;
+     justify-content:space-between;padding:0 22px;background:rgba(10,13,32,.7);
+     backdrop-filter:blur(8px);border-top:1px solid var(--line);z-index:20}
+  .bar .brand{font-weight:800;letter-spacing:.04em;color:var(--text);font-size:14px}
+  .bar .brand span{color:var(--primary2)}
+  .ctrl{display:flex;align-items:center;gap:10px}
+  .btn{background:var(--card2);border:1px solid var(--line);color:var(--text);
+     width:38px;height:34px;border-radius:9px;cursor:pointer;font-size:16px;transition:.15s}
+  .btn:hover{background:var(--primary);border-color:var(--primary)}
+  .counter{color:var(--muted);font-size:13px;min-width:52px;text-align:center}
+  .progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--primary),var(--accent));z-index:30;transition:width .3s}
+  .hint{position:fixed;bottom:62px;right:18px;color:var(--muted);font-size:12px;opacity:.6;z-index:20}
+  .center{justify-content:center;align-items:flex-start}
+  .title-wrap{max-width:80ch}
+  .muted-list li::before{background:var(--muted)}
+  .tag-green{color:var(--green);font-weight:700}
+  .tag-red{color:var(--red);font-weight:700}
+  @media(max-width:760px){.g2,.g3,.g4{grid-template-columns:1fr 1fr}.flow .arrow{transform:rotate(90deg)}}
+</style>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+<div class="deck" id="deck">
+
+  <!-- 1. COVER -->
+  <section class="slide center">
+    <div class="title-wrap">
+      <div class="badge">Rancangan Aplikasi • Draft v2 • 16 Juni 2026</div>
+      <h1>DistroHub<br><span style="background:linear-gradient(135deg,var(--primary2),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent">Distribution Management System</span></h1>
+      <p class="lead">Sistem distribusi terpadu: <b>Purchasing</b> + <b>Inventory multi-gudang</b> + <b>Sales Force Automation (SFA)</b> + <b>Sales Order Management</b>.</p>
+      <div style="margin-top:22px">
+        <span class="pill">Laravel 11</span>
+        <span class="pill">MySQL 8</span>
+        <span class="pill">Livewire</span>
+        <span class="pill">Tailwind CSS</span>
+        <span class="pill">PWA</span>
+      </div>
+      <p style="margin-top:24px;font-size:14px">Penyempurnaan dari konsep <b>MyKAS</b> (so.mykas.id) — distributor produk kelistrikan.</p>
+    </div>
+  </section>
+
+  <!-- 2. LATAR BELAKANG / MASALAH -->
+  <section class="slide">
+    <h2><span class="num">01</span> Latar Belakang &amp; Masalah</h2>
+    <p>Aplikasi lama (MyKAS) hanya menangani sisi penjualan. Beberapa celah penting:</p>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card">
+        <h3>⚠️ Kelemahan MyKAS</h3>
+        <ul>
+          <li class="bad">Bukti kunjungan cuma foto + jam → rawan <b>kunjungan fiktif</b> (tanpa GPS)</li>
+          <li class="bad">Tidak ada <b>manajemen stok / inventory</b></li>
+          <li class="bad">Tidak ada pembanding <b>target vs realisasi</b></li>
+          <li class="bad">Tidak ada <b>mode offline</b> untuk sinyal lemah</li>
+          <li class="bad">Tidak ada notifikasi approval / jatuh tempo</li>
+          <li class="bad">Piutang (TOP) tidak terlihat • laporan masih dasar</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>🎯 Tujuan Aplikasi Baru</h3>
+        <ul>
+          <li class="good">Validasi kunjungan sales lapangan <b>ber-GPS</b></li>
+          <li class="good">Kelola sales order: kunjungan/WA → approval → kirim</li>
+          <li class="good">Kelola <b>pembelian (purchasing)</b> dari supplier sampai masuk gudang</li>
+          <li class="good">Pantau <b>stok multi-gudang</b>, piutang (AR) &amp; hutang (AP) real-time</li>
+          <li class="good">Target vs realisasi per sales/brand/wilayah</li>
+          <li class="good">Dashboard &amp; laporan yang bisa diekspor</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. SIKLUS BISNIS -->
+  <section class="slide">
+    <h2><span class="num">02</span> Siklus Bisnis Terpadu</h2>
+    <p>Distributor = beli → simpan → jual. Purchasing jadi sumber resmi "barang masuk" sehingga stok selalu akurat.</p>
+    <div class="flow">
+      <div class="step"><div class="tag">PURCHASING</div><div class="t">🏭 Supplier</div><div class="s">Philips, Schneider, dll → Hutang (AP)</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="tag">INVENTORY</div><div class="t">📦 Stok Multi-Gudang</div><div class="s">Barang masuk (+) / keluar (−), kartu stok</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="tag">SALES</div><div class="t">🛒 Toko / Pelanggan</div><div class="s">Kunjungan sales → Piutang (AR)</div></div>
+    </div>
+    <div class="grid g3" style="margin-top:26px">
+      <div class="card kpi"><div class="big">35</div><small>tabel database</small></div>
+      <div class="card kpi"><div class="big">34</div><small>fitur dalam 6 kelompok</small></div>
+      <div class="card kpi"><div class="big">10</div><small>fase implementasi bertahap</small></div>
+    </div>
+  </section>
+
+  <!-- 4. ROLE -->
+  <section class="slide">
+    <h2><span class="num">03</span> Pengguna &amp; Peran (RBAC)</h2>
+    <table>
+      <tr><th>Role</th><th>Deskripsi</th><th>Akses Utama</th></tr>
+      <tr><td><b>Super Admin</b></td><td>Pemilik sistem</td><td>Semua modul + konfigurasi sistem &amp; user</td></tr>
+      <tr><td><b>Admin / Back Office</b></td><td>Operasional kantor</td><td>Master data, approval order, stok, laporan</td></tr>
+      <tr><td><b>Supervisor (SPV)</b></td><td>Atasan tim sales</td><td>Pantau tim, set target, approval, laporan wilayah</td></tr>
+      <tr><td><b>Sales / Salesman</b></td><td>Tim lapangan</td><td>Kunjungan, buat order, lihat target &amp; pencapaian sendiri</td></tr>
+      <tr><td><b>Purchasing</b></td><td>Staf pembelian</td><td>Buat PR/PO, kelola supplier, hutang (AP), laporan beli</td></tr>
+      <tr><td><b>Gudang</b></td><td>Petugas gudang</td><td>Stok per gudang, penerimaan barang, transfer, surat jalan</td></tr>
+    </table>
+    <p style="margin-top:16px">Hak akses diatur dengan <b>Role-Based Access Control</b> via <code>spatie/laravel-permission</code>.</p>
+  </section>
+
+  <!-- 5. MODUL INTI + PURCHASING -->
+  <section class="slide">
+    <h2><span class="num">04</span> Modul &amp; Fitur (1/2)</h2>
+    <div class="grid g2">
+      <div class="card">
+        <div class="ic">🟣</div><h3>A. Modul Inti (setara MyKAS)</h3>
+        <ul>
+          <li>Autentikasi &amp; profil (dark/light)</li>
+          <li>Dashboard: grafik penjualan per brand, ranking sales</li>
+          <li>Kunjungan Sales + foto bukti</li>
+          <li>Sales Order &amp; Transaksi (approval)</li>
+          <li>Pencapaian Brand / Sales / Toko</li>
+          <li>Produk Terlaris per brand</li>
+        </ul>
+      </div>
+      <div class="card" style="border-color:var(--primary)">
+        <div class="ic">🛒</div><h3>B. Purchasing <span class="tag-green">BARU</span></h3>
+        <ul>
+          <li>Manajemen <b>Supplier/Principal</b></li>
+          <li><b>Purchase Requisition (PR)</b> — usul otomatis saat stok minim</li>
+          <li><b>Purchase Order (PO)</b> + approval bertingkat</li>
+          <li><b>Penerimaan Barang (GRN)</b> → otomatis tambah stok</li>
+          <li><b>Hutang / Accounts Payable (AP)</b></li>
+          <li>Laporan pembelian per supplier/brand/periode</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. MODUL INVENTORY + TAMBAHAN -->
+  <section class="slide">
+    <h2><span class="num">04</span> Modul &amp; Fitur (2/2)</h2>
+    <div class="grid g2">
+      <div class="card" style="border-color:var(--accent)">
+        <div class="ic">📦</div><h3>C. Inventory Multi-Gudang <span class="tag-green">BARU</span></h3>
+        <ul>
+          <li><b>Multi-satuan &amp; konversi (UOM)</b> — beli per DUS, jual ecer per PCS/PACK</li>
+          <li>Manajemen banyak gudang/cabang</li>
+          <li>Stok per gudang + alert stok menipis</li>
+          <li>Kartu stok / mutasi per produk per gudang</li>
+          <li><b>Transfer antar-gudang</b> • Surat jalan / pengiriman</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="ic">✨</div><h3>D. Peningkatan Lain</h3>
+        <ul>
+          <li><b>GPS Check-in + Geofencing</b></li>
+          <li><b>Target vs Realisasi</b> + progress bar</li>
+          <li>Piutang/TOP (AR) + reminder jatuh tempo</li>
+          <li>Notifikasi <b>in-app + email</b> (WA menyusul)</li>
+          <li><b>PWA / mode offline</b> untuk sales</li>
+          <li>Peta &amp; rute kunjungan • Audit log • Ekspor PDF/Excel</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6b. MULTI-UOM -->
+  <section class="slide">
+    <h2><span class="num">04b</span> Multi-Satuan &amp; Konversi Stok (UOM)</h2>
+    <p>Beli dalam satuan besar (DUS/BOX/Kontainer), jual eceran (PCS/PACK). Stok selalu disimpan dalam <b>satuan dasar</b> &amp; dikonversi otomatis.</p>
+    <div class="flow" style="margin-top:14px">
+      <div class="step"><div class="tag">BELI</div><div class="t">📥 1 DUS</div><div class="s">dari supplier</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="tag">KONVERSI</div><div class="t">× 144</div><div class="s">1 DUS = 12 PACK = 144 PCS</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="tag">JUAL</div><div class="t">📤 ecer</div><div class="s">5 PCS / 2 PACK / 1 DUS</div></div>
+    </div>
+    <div class="grid g2" style="margin-top:20px">
+      <div class="card">
+        <h3>Stok dikonversi (base = PCS)</h3>
+        <table>
+          <tr><th>Transaksi</th><th>Input</th><th>Efek Stok</th></tr>
+          <tr><td>Beli (PO)</td><td>10 DUS</td><td class="tag-green">+1.440</td></tr>
+          <tr><td>Jual A</td><td>2 PACK</td><td class="tag-red">−24</td></tr>
+          <tr><td>Jual B (ecer)</td><td>5 PCS</td><td class="tag-red">−5</td></tr>
+          <tr><td><b>Sisa stok</b></td><td>—</td><td><b>1.411 PCS</b></td></tr>
+        </table>
+      </div>
+      <div class="card" style="border-color:var(--amber)">
+        <h3 style="color:var(--amber)">💲 Harga beda tiap satuan</h3>
+        <table>
+          <tr><th>Satuan</th><th>Harga jual</th><th>≈ /PCS</th></tr>
+          <tr><td>PCS (ecer)</td><td>Rp 15.000</td><td>Rp 15.000</td></tr>
+          <tr><td>PACK (12)</td><td>Rp 168.000</td><td>Rp 14.000</td></tr>
+          <tr><td>DUS (144)</td><td>Rp 1.900.000</td><td>Rp 13.194</td></tr>
+        </table>
+        <p style="font-size:13px;margin-top:10px">Harga tiap satuan <b>ditetapkan sendiri</b> (bukan kelipatan otomatis). Borongan lebih murah, eceran lebih mahal — terisi otomatis saat satuan dipilih.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4c. PRICING & DISKON -->
+  <section class="slide">
+    <h2><span class="num">04c</span> Harga Fleksibel &amp; Diskon Bertingkat</h2>
+    <p>Harga jual ditentukan berlapis sesuai pelanggan, lalu diskon otomatis naik mengikuti jumlah beli.</p>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card">
+        <h3>🧮 Urutan penentuan harga</h3>
+        <div class="roadmap" style="margin-top:4px">
+          <div class="ph"><div class="n">1</div><div><div class="ti">Harga khusus toko</div><div class="de">Override pelanggan tertentu + periode berlaku — prioritas tertinggi</div></div></div>
+          <div class="ph"><div class="n">2</div><div><div class="ti">Harga per Price Level</div><div class="de">Grup pelanggan: Retail / Grosir / VIP</div></div></div>
+          <div class="ph core"><div class="n">3</div><div><div class="ti">Harga default per satuan</div><div class="de">Dari product_units (PCS/PACK/DUS)</div></div></div>
+        </div>
+        <p style="font-size:13px;margin-top:10px">→ Setelah harga didapat, <b>diskon bertingkat</b> dihitung dari qty.</p>
+      </div>
+      <div class="card" style="border-color:var(--amber)">
+        <h3 style="color:var(--amber)">📉 Diskon bertingkat (quantity break)</h3>
+        <table>
+          <tr><th>Qty beli</th><th>Diskon</th></tr>
+          <tr><td>1 – 11</td><td>0%</td></tr>
+          <tr><td>12 – 47</td><td class="tag-green">5%</td></tr>
+          <tr><td>≥ 48</td><td class="tag-green">10%</td></tr>
+        </table>
+        <h3 style="margin-top:14px">Harga per grup pelanggan</h3>
+        <table>
+          <tr><th>Produk X</th><th>Retail</th><th>Grosir</th></tr>
+          <tr><td>per PCS</td><td>Rp 15.000</td><td>Rp 13.500</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. ARSITEKTUR -->
+  <section class="slide">
+    <h2><span class="num">05</span> Arsitektur Teknis</h2>
+    <div class="grid g2">
+      <div>
+<pre>┌─────────────────────────────────┐
+│        <span class="hl">Browser / PWA</span>            │
+│  Blade · Livewire · Tailwind     │
+│        · Alpine.js               │
+└───────────────┬─────────────────┘
+                │ HTTPS
+┌───────────────▼─────────────────┐
+│       <span class="hl2">Laravel 11 (PHP 8.3)</span>      │
+│  Controllers · Livewire ·        │
+│  Services · Policies (RBAC)      │
+│  Queue · Scheduler (reminder)    │
+└──────┬─────────────────┬─────────┘
+       │                 │
+┌──────▼──────┐   ┌───────▼───────┐
+│  <span class="hl3">MySQL 8</span>    │   │ Storage (foto)│
+│ data utama  │   │ S3 / local    │
+└─────────────┘   └───────────────┘</pre>
+      </div>
+      <div class="card">
+        <h3>Paket Utama Laravel</h3>
+        <table>
+          <tr><th>Kebutuhan</th><th>Paket</th></tr>
+          <tr><td>RBAC</td><td><code>spatie/laravel-permission</code></td></tr>
+          <tr><td>Excel</td><td><code>maatwebsite/excel</code></td></tr>
+          <tr><td>PDF</td><td><code>barryvdh/laravel-dompdf</code></td></tr>
+          <tr><td>Media/foto</td><td><code>spatie/medialibrary</code></td></tr>
+          <tr><td>Audit log</td><td><code>owen-it/laravel-auditing</code></td></tr>
+          <tr><td>Datatables</td><td>Livewire / <code>yajra</code></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. DATABASE -->
+  <section class="slide">
+    <h2><span class="num">06</span> Rancangan Database (±38 tabel)</h2>
+    <div class="grid g4">
+      <div class="card"><h3>Master &amp; Harga</h3><ul class="muted-list">
+        <li>users, roles, regions</li><li>brands, categories, products</li><li><b>units, product_units</b></li><li><b>price_levels, product_unit_prices</b></li><li><b>customer_special_prices</b></li><li><b>discount_tiers</b></li><li>stores, warehouses</li></ul></div>
+      <div class="card" style="border-color:var(--primary)"><h3>Purchasing</h3><ul class="muted-list">
+        <li>suppliers</li><li>purchase_requisitions</li><li>purchase_orders</li><li>goods_receipts</li><li>supplier_bills (AP)</li><li>supplier_payments</li></ul></div>
+      <div class="card" style="border-color:var(--accent)"><h3>Inventory</h3><ul class="muted-list">
+        <li>stocks</li><li>stock_movements</li><li>stock_transfers</li><li>deliveries</li></ul></div>
+      <div class="card"><h3>Sales &amp; Finance</h3><ul class="muted-list">
+        <li>visits</li><li>orders, order_items</li><li>invoices (AR)</li><li>payments</li><li>targets, settings</li></ul></div>
+    </div>
+    <h3 style="margin-top:18px">Relasi kunci</h3>
+<pre><span class="hl">suppliers</span> 1─* purchase_orders 1─* po_items *─1 products
+purchase_orders 1─* goods_receipts ──(+)──► <span class="hl3">stocks</span>     purchase_orders 1─1 <span class="hl">supplier_bills</span> (AP)
+<span class="hl3">warehouses</span> 1─* stocks ;  warehouses *─* stock_transfers (from/to)
+brands 1─* products *─* order_items *─1 <span class="hl2">orders</span> *─1 stores ──(−)──► stocks ;  orders 1─1 invoices (AR)</pre>
+  </section>
+
+  <!-- 9. PPN & HPP -->
+  <section class="slide">
+    <h2><span class="num">07</span> Keputusan Keuangan: PPN &amp; HPP</h2>
+    <div class="grid g2">
+      <div class="card">
+        <div class="ic">💰</div><h3>PPN / Pajak — Aktif</h3>
+        <ul>
+          <li>PO &amp; invoice mendukung PPN (default <b>11%</b>, bisa diatur)</li>
+          <li>Tiap dokumen punya <b>DPP</b> (subtotal setelah diskon), <b>nilai PPN</b>, dan total termasuk pajak</li>
+          <li>Flag <code>is_taxable</code> per item → fleksibel kena/tidak kena pajak</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="ic">📐</div><h3>HPP — Rata-rata Bergerak</h3>
+        <ul>
+          <li>Tiap penerimaan barang (GRN) memperbarui <b>harga rata-rata</b> (<code>avg_cost</code>)</li>
+          <li>Barang keluar dinilai pada rata-rata saat itu</li>
+          <li>Dasar perhitungan <b>laba kotor</b> per produk</li>
+        </ul>
+      </div>
+    </div>
+    <p style="margin-top:14px">Dampak DB: <code>tax_percent</code>, <code>tax_amount</code>, <code>dpp</code> di PO/order; <code>is_taxable</code> di item; <code>avg_cost</code> di stok; <code>unit_cost</code> di mutasi stok.</p>
+  </section>
+
+  <!-- 10. ROADMAP -->
+  <section class="slide">
+    <h2><span class="num">08</span> Roadmap Implementasi (10 fase)</h2>
+    <div class="roadmap">
+      <div class="ph core"><div class="n">0</div><div><div class="ti">Setup</div><div class="de">Init Laravel, DB, auth, RBAC, layout, Tailwind</div></div></div>
+      <div class="ph core"><div class="n">1</div><div><div class="ti">Master Data</div><div class="de">Brand, produk, toko, supplier, gudang, wilayah, user</div></div></div>
+      <div class="ph"><div class="n">2</div><div><div class="ti">Inventory Multi-Gudang</div><div class="de">Stok per gudang, kartu stok, transfer, alert — fondasi stok</div></div></div>
+      <div class="ph"><div class="n">3</div><div><div class="ti">Purchasing</div><div class="de">Supplier, PR, PO + approval, penerimaan barang (stok +)</div></div></div>
+      <div class="ph"><div class="n">4</div><div><div class="ti">Sales — Kunjungan</div><div class="de">Kunjungan + GPS check-in + foto</div></div></div>
+      <div class="ph"><div class="n">5</div><div><div class="ti">Sales — Order &amp; Transaksi</div><div class="de">Buat order, approval, surat jalan (stok −)</div></div></div>
+      <div class="ph"><div class="n">6</div><div><div class="ti">Dashboard &amp; Laporan</div><div class="de">Grafik, pencapaian, produk terlaris, laporan pembelian</div></div></div>
+      <div class="ph"><div class="n">7</div><div><div class="ti">Keuangan</div><div class="de">Piutang (AR) + Hutang (AP), invoice, pembayaran, reminder</div></div></div>
+      <div class="ph"><div class="n">8</div><div><div class="ti">Target &amp; Notifikasi</div><div class="de">Target vs realisasi; notifikasi in-app + email</div></div></div>
+      <div class="ph fin"><div class="n">9</div><div><div class="ti">PWA &amp; Polish</div><div class="de">Mode offline, audit log, ekspor, peta rute, hardening → siap produksi</div></div></div>
+    </div>
+  </section>
+
+  <!-- 11. KEPUTUSAN & PERTANYAAN -->
+  <section class="slide">
+    <h2><span class="num">09</span> Status Keputusan</h2>
+    <div class="grid g2">
+      <div class="card" style="border-color:var(--green)">
+        <h3 style="color:var(--green)">✅ Sudah Diputuskan</h3>
+        <ul>
+          <li class="good">Stack: <b>Laravel 11 + MySQL</b></li>
+          <li class="good">Rancang lengkap dulu → implementasi bertahap</li>
+          <li class="good"><b>Purchasing disatukan</b> dengan sales</li>
+          <li class="good"><b>Multi-gudang</b> + transfer antar-gudang</li>
+          <li class="good">Notifikasi <b>email + in-app</b> dulu</li>
+          <li class="good"><b>PPN aktif</b> (11%, ubah di Pengaturan) • HPP <b>rata-rata</b></li>
+          <li class="good"><b>Stok tak boleh minus</b> • <b>Approval bertingkat</b> per nilai</li>
+        </ul>
+      </div>
+      <div class="card" style="border-color:var(--amber)">
+        <h3 style="color:var(--amber)">❓ Sisa (operasional, tak menghambat)</h3>
+        <ul>
+          <li>Nama final aplikasi (kerja: <b>DistroHub</b>)</li>
+          <li>Hosting: VPS / shared / cloud?</li>
+          <li>Impor data lama (produk/toko/supplier)?</li>
+        </ul>
+        <p style="font-size:13px;margin-top:10px">Semua keputusan struktur data &amp; logika inti sudah <b>final</b> → siap masuk Fase 0.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12. PENUTUP -->
+  <section class="slide center">
+    <div class="title-wrap">
+      <div class="badge">Langkah Selanjutnya</div>
+      <h1>Siap Lanjut ke<br><span style="background:linear-gradient(135deg,var(--primary2),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent">Implementasi</span></h1>
+      <p class="lead">Setelah rancangan disetujui, pilihan langkah berikutnya:</p>
+      <div class="grid g3" style="margin-top:20px;max-width:780px">
+        <div class="card"><div class="ic">🗂️</div><h3>Detail Database</h3><p style="font-size:14px">Skema migrasi &amp; ERD detail lengkap</p></div>
+        <div class="card"><div class="ic">🚀</div><h3>Setup Proyek</h3><p style="font-size:14px">Mulai Fase 0: Laravel, DB, auth, RBAC</p></div>
+        <div class="card"><div class="ic">🎨</div><h3>Mockup UI</h3><p style="font-size:14px">Desain tampilan tiap halaman</p></div>
+      </div>
+      <p style="margin-top:26px;font-size:14px">DistroHub — Distribution Management System • Draft v2 • Terima kasih 🙏</p>
+    </div>
+  </section>
+
+</div>
+
+<div class="hint">← → / spasi untuk navigasi • F layar penuh</div>
+<div class="bar">
+  <div class="brand">Distro<span>Hub</span> — Rancangan Aplikasi</div>
+  <div class="ctrl">
+    <button class="btn" onclick="go(-1)" aria-label="Sebelumnya">‹</button>
+    <span class="counter"><span id="cur">1</span> / <span id="tot">12</span></span>
+    <button class="btn" onclick="go(1)" aria-label="Berikutnya">›</button>
+  </div>
+</div>
+
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  let i=0; const tot=slides.length;
+  document.getElementById('tot').textContent=tot;
+  function show(n){
+    i=Math.max(0,Math.min(tot-1,n));
+    slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+    document.getElementById('cur').textContent=i+1;
+    document.getElementById('prog').style.width=((i+1)/tot*100)+'%';
+    slides[i].scrollTop=0;
+  }
+  function go(d){show(i+d)}
+  document.addEventListener('keydown',e=>{
+    if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(1)}
+    else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(-1)}
+    else if(e.key==='Home')show(0);
+    else if(e.key==='End')show(tot-1);
+    else if(e.key.toLowerCase()==='f'){
+      if(!document.fullscreenElement)document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+  });
+  document.getElementById('deck').addEventListener('click',e=>{
+    if(e.target.closest('a,button,pre,table'))return;
+    const x=e.clientX/window.innerWidth;
+    if(x>0.65)go(1); else if(x<0.35)go(-1);
+  });
+  show(0);
+</script>
+</body>
+</html>
